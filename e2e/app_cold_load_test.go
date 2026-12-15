@@ -41,7 +41,8 @@ func TestE2EBlockingColdLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := yaml.Unmarshal(data, &example); err != nil {
+	err = yaml.Unmarshal(data, &example)
+	if err != nil {
 		t.Fatal(err)
 	}
 	const blocked = "example.com"
@@ -74,7 +75,8 @@ func TestE2EBlockingColdLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "blocking.yaml")
-	if err := os.WriteFile(path, config, 0o600); err != nil {
+	err = os.WriteFile(path, config, 0o600)
+	if err != nil {
 		t.Fatal(err)
 	}
 	runConfigurator(t, bin, "configure", envMap{
@@ -96,7 +98,8 @@ func TestE2EBlockingColdLoad(t *testing.T) {
 				} `json:"Answer"`
 			} `json:"result"`
 		}
-		if err := json.Unmarshal(result, &reply); err != nil {
+		err = json.Unmarshal(result, &reply)
+		if err != nil {
 			t.Fatal(err)
 		}
 		if reply.Result.RCODE != "NxDomain" || !strings.Contains(string(result), "source=advanced-blocking-app") {
@@ -104,7 +107,8 @@ func TestE2EBlockingColdLoad(t *testing.T) {
 		}
 		query.Set("domain", "allowed.cold-load.test")
 		result = queryDNSAPI(t, apiURL, token, "/api/dnsClient/resolve?"+query.Encode())
-		if err := json.Unmarshal(result, &reply); err != nil {
+		err = json.Unmarshal(result, &reply)
+		if err != nil {
 			t.Fatal(err)
 		}
 		if reply.Result.RCODE != "NoError" || len(reply.Result.Answer) != 1 || reply.Result.Answer[0].Data.IP != "192.0.2.42" {
