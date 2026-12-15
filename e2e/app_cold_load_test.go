@@ -67,9 +67,11 @@ func TestE2EBlockingColdLoad(t *testing.T) {
 		t.Fatal("the canonical example has no Advanced Blocking configuration")
 	}
 	config, err := yaml.Marshal(map[string]any{
-		"apps":    []any{app},
-		"zones":   []any{map[string]any{"zone": "cold-load.test", "type": "Primary"}},
-		"records": []any{map[string]any{"name": "allowed.cold-load.test", "type": "A", "value": "192.0.2.42"}},
+		// Docker's embedded resolver cannot supply the DNSSEC chain for the app download.
+		"dnsSettings": map[string]bool{"dnssecValidation": false},
+		"apps":        []any{app},
+		"zones":       []any{map[string]any{"zone": "cold-load.test", "type": "Primary"}},
+		"records":     []any{map[string]any{"name": "allowed.cold-load.test", "type": "A", "value": "192.0.2.42"}},
 	})
 	if err != nil {
 		t.Fatal(err)

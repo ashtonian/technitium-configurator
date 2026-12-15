@@ -140,6 +140,8 @@ See the [documentation index](docs/README.md) and the complete
 
 The end-to-end suite exercises standalone and clustered operation. Changes confined to the CLI entry points, version reporting or logging run on the newer supported patch. Policy, API, fixtures, unknown inputs and full runs exercise both patches. A merge can reuse only the same coverage the change required.
 
+The Compose fixtures forward lookups to Docker's embedded resolver at `127.0.0.11` so the servers can download the real apps without direct recursive DNS access. The cold-start fixture sets `dnssecValidation: false` because that resolver may omit the validation chain. The test restarts the server and checks both blocking and a control record over UDP and TCP. Production settings and the example configuration are independent of the fixture.
+
 ## CI artifact storage
 
 Workflow artifacts and Docker build records use the shared
