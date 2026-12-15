@@ -46,6 +46,7 @@ jobs:
       # What the change touches, for the image publish the reuse never skips.
       selected: ${{ steps.scope.outputs.jobs }}
       packages: ${{ steps.packages.outputs.list }}
+      servers: ${{ steps.packages.outputs.servers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,8 +98,17 @@ jobs:
       - id: packages
         env:
           FULL: ${{ steps.scope.outputs.full }}
+          FILES: ${{ steps.scope.outputs.files }}
           GO_PACKAGES: ${{ steps.scope.outputs.go-packages }}
         run: |
+          servers='[{"server":"15.6.1","image":"technitium/dns-server:15.6.1@sha256:e5474007d142d509c7de0d855132e3f0469bd6d5d77abf23dff5dad4e2975d09"},{"server":"15.6.2","image":"technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245"}]'
+          # Only known CLI and logging inputs can omit the older patch.
+          if [[ "$FULL" == false && -s "$FILES" && "$GITHUB_REF" != refs/tags/* ]]; then
+            if jq -Res 'split("\n") | map(select(length > 0)) | length > 0 and all(test("^(main|cmd/(cli|commands|version)|pkg/technitium/logging)(_test)?[.]go$"))' "$FILES" >/dev/null; then
+              servers=$(jq -c '.[-1:]' <<<"$servers")
+            fi
+          fi
+          echo "servers=$servers" >> "$GITHUB_OUTPUT"
           if [[ $FULL == true ]]; then
             echo "list=./..." >>"$GITHUB_OUTPUT"
           else
@@ -175,9 +185,7 @@ jobs:
           if ((${#unit[@]})); then go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 "${unit[@]}"; fi
   e2e:
     name: e2e (Technitium ${{ matrix.server }})
-    # Exercise standalone and clustered servers on both supported patch
-    # versions, after the unit tests pass or without them when the change
-    # needs only e2e.
+    # Both modes run on every selected patch.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && contains(needs.scope.outputs.jobs, '"e2e"') }}
     runs-on: arc-technitium-configurator
     needs: [ scope, test ]
@@ -185,11 +193,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - server: "15.6.1"
-            image: technitium/dns-server:15.6.1@sha256:e5474007d142d509c7de0d855132e3f0469bd6d5d77abf23dff5dad4e2975d09
-          - server: "15.6.2"
-            image: technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
+        include: ${{ fromJSON(needs.scope.outputs.servers) }}
     env:
       DNS_SERVER_IMAGE: ${{ matrix.image }}
     permissions:
