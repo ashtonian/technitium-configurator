@@ -5,6 +5,7 @@ services:
       - "${DNS_PORT}:5380/tcp"
     environment:
       - DNS_SERVER_DOMAIN=e2e-test.local
+      - DNS_SERVER_FORWARDERS=127.0.0.11
     volumes:
       - config:/etc/dns
     healthcheck:
