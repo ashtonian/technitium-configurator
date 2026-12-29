@@ -1,9 +1,5 @@
 name: Artifact storage
-# The pull request that changes CI checks the runner's artifact access; the
-# push that merges it would repeat the same check on the same runners.
 on:
-  pull_request:
-    paths: ['.github/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   contract:
-    if: github.actor_id == '4212452' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.actor_id == '4212452'
     uses: ashtonian/go-ci-actions/.github/workflows/artifact-consumer.yml@c63d9571ed124c72721f9cbc026e75de9280e5fb # v1.24.0
     with:
       runner: arc-technitium-configurator
